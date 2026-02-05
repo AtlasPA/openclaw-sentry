@@ -9,6 +9,7 @@ Pro version: Subvert, Quarantine, Defend.
 """
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -240,24 +241,40 @@ def check_gitignore(workspace):
 # Commands
 # ---------------------------------------------------------------------------
 
-def cmd_scan(workspace):
+def cmd_scan(workspace, json_output=False):
+    all_findings = []
+    all_findings.extend(scan_env_files(workspace))
+    all_findings.extend(check_gitignore(workspace))
+
+    files = collect_files(workspace)
+
+    for fpath in files:
+        all_findings.extend(scan_file(fpath, workspace))
+
+    if json_output:
+        # Convert findings to JSON format
+        json_findings = []
+        for f in all_findings:
+            json_findings.append({
+                "file": f["file"],
+                "line": f["line"],
+                "severity": "high" if f["severity"] == "CRITICAL" else f["severity"].lower(),
+                "message": f"{f['type']}: {f['detail']}",
+                "type": f["type"],
+                "match": f.get("match", ""),
+            })
+        print(json.dumps({"findings": json_findings}, indent=2))
+        critical = any(f["severity"] == "CRITICAL" for f in all_findings)
+        return 2 if critical else (1 if all_findings else 0)
+
     print("=" * 60)
     print("OPENCLAW SENTRY — SECRET SCAN")
     print("=" * 60)
     print(f"Workspace: {workspace}")
     print(f"Timestamp: {datetime.now(timezone.utc).isoformat()}")
     print()
-
-    all_findings = []
-    all_findings.extend(scan_env_files(workspace))
-    all_findings.extend(check_gitignore(workspace))
-
-    files = collect_files(workspace)
     print(f"Scanning {len(files)} files...")
     print()
-
-    for fpath in files:
-        all_findings.extend(scan_file(fpath, workspace))
 
     return _report(all_findings)
 
@@ -354,6 +371,7 @@ def main():
                         help="Command to run")
     parser.add_argument("file", nargs="?", help="File to check (for 'check' command)")
     parser.add_argument("--workspace", "-w", help="Workspace path")
+    parser.add_argument("--json", action="store_true", help="Output JSON format")
     args = parser.parse_args()
 
     workspace = resolve_workspace(args.workspace)
@@ -362,7 +380,7 @@ def main():
         sys.exit(1)
 
     if args.command == "scan":
-        sys.exit(cmd_scan(workspace))
+        sys.exit(cmd_scan(workspace, json_output=args.json))
     elif args.command == "check":
         if not args.file:
             print("Usage: sentry.py check <file>")
