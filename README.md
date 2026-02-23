@@ -4,11 +4,18 @@ Secret scanner for [OpenClaw](https://github.com/openclaw/openclaw), [Claude Cod
 
 Scans workspace files for leaked API keys, tokens, passwords, private keys, and credentials — the secrets that agent workspaces silently accumulate.
 
-**Want automated countermeasures?** Upgrade to Pro — auto-redaction, quarantine, and defense. [Get Pro access](https://github.com/sponsors/AtlasPA).
 
 ## The Problem
 
 Agent workspaces accumulate secrets: API keys in config files, tokens in memory logs, passwords in environment files. A single leaked credential can compromise your entire infrastructure. Existing secret scanners work on git repos — nothing watches the agent workspace itself.
+
+## In the Wild: Leaky Skills Research
+
+Snyk security researchers published **"280+ Leaky Skills: How OpenClaw & ClawHub Are Exposing API Keys and PII"** — documenting skills that leaked live credentials directly in README files, skill metadata, config examples, and workspace artifacts.
+
+The most common exposure patterns: Anthropic API keys embedded in `MEMORY.md` files, GitHub personal access tokens in skill configuration, and OpenAI keys in example `.env` files checked into public repos. These weren't test keys — they were live credentials that anyone could use.
+
+Sentry's 25+ pattern scanner covers every credential category found in that research. If your workspace has accumulated any of these exposures, `sentry scan` will find them.
 
 ## Install
 
@@ -52,9 +59,7 @@ All commands accept `--workspace /path/to/workspace`. If omitted, auto-detects f
 - **Environment Files** — .env files with variables
 - **.gitignore gaps** — Missing patterns for common secret files
 
-## Free vs Pro
 
-| Feature | Free | [Pro](https://github.com/sponsors/AtlasPA) |
 |---------|------|-----|
 | Secret detection (25+ patterns) | Yes | Yes |
 | High-risk file detection | Yes | Yes |
